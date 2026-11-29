@@ -104,13 +104,13 @@ with tab1:
     categories = ["Business & Investing", "Savings & Safety", "Essential Needs", "Impulse / Fun Wants"]
 
     slot_data = []
-    cols_header = st.columns([3, 2, 2])
+    cols_header = st.columns([2.5, 2, 1.5])
     cols_header[0].markdown("**Slot Item (Type Anything)**")
     cols_header[1].markdown("**Category**")
     cols_header[2].markdown(f"**Your Planned Amount ({symbol})**")
 
     for i in range(5):
-        c1, c2, c3 = st.columns([3, 2, 2])
+        c1, c2, c3 = st.columns([2.5, 2, 1.5])
         item_name = c1.text_input(f"Slot {i+1} Name", value=presets[i][0], key=f"name_{i}_{life_tier}", label_visibility="collapsed")
         item_cat = c2.selectbox(
             f"Slot {i+1} Category",
