@@ -103,22 +103,46 @@ st.session_state.custom_cash = total_cash
 usd_eq = total_cash / rate
 if usd_eq < 200:
     stage = "Starter / Hustle Builder"
-    default_presets = [("Small Business / Hustle", "Business & Investing", total_cash * 0.35), ("Emergency Savings", "Savings & Safety", total_cash * 0.15), ("Food, Transport & Data", "Essential Needs", total_cash * 0.25), ("Gaming / Sneakers / Outing", "Impulse / Fun Wants", total_cash * 0.25), ("Coding / Skill Course", "Business & Investing", 0.0)]
+    default_presets = [
+        ("Small Business / Hustle", "Business & Investing", total_cash * 0.35),
+        ("Emergency Savings", "Savings & Safety", total_cash * 0.15),
+        ("Food, Transport & Data", "Essential Needs", total_cash * 0.25),
+        ("Gaming / Sneakers / Outing", "Impulse / Fun Wants", total_cash * 0.25),
+        ("Coding / Skill Course", "Business & Investing", 0.0)
+    ]
     ai_rules = {"Business & Investing": 0.45, "Savings & Safety": 0.15, "Essential Needs": 0.25, "Impulse / Fun Wants": 0.15}
 elif usd_eq < 5000:
     stage = "Middle-Income / Growing Earner"
-    default_presets = [("Rent & Utility Bills", "Essential Needs", total_cash * 0.35), ("Treasury Bills / Mutual Funds", "Business & Investing", total_cash * 0.20), ("Emergency Buffer", "Savings & Safety", total_cash * 0.15), ("Family Support", "Essential Needs", total_cash * 0.15), ("Gaming / Lifestyle Upgrade", "Impulse / Fun Wants", total_cash * 0.15)]
+    default_presets = [
+        ("Rent & Utility Bills", "Essential Needs", total_cash * 0.35),
+        ("Treasury Bills / Mutual Funds", "Business & Investing", total_cash * 0.20),
+        ("Emergency Buffer", "Savings & Safety", total_cash * 0.15),
+        ("Family Support", "Essential Needs", total_cash * 0.15),
+        ("Gaming / Lifestyle Upgrade", "Impulse / Fun Wants", total_cash * 0.15)
+    ]
     ai_rules = {"Business & Investing": 0.30, "Savings & Safety": 0.15, "Essential Needs": 0.45, "Impulse / Fun Wants": 0.10}
 else:
     stage = "High-Net-Worth / Millionaire Tier"
-    default_presets = [("Tech & Global Equities", "Business & Investing", total_cash * 0.45), ("Commercial Real Estate", "Business & Investing", total_cash * 0.25), ("Sovereign Dollar Bonds", "Savings & Safety", total_cash * 0.15), ("Family Office Expenses", "Essential Needs", total_cash * 0.05), ("Luxury Travel / Gaming Setup", "Impulse / Fun Wants", total_cash * 0.10)]
+    default_presets = [
+        ("Tech & Global Equities", "Business & Investing", total_cash * 0.45),
+        ("Commercial Real Estate", "Business & Investing", total_cash * 0.25),
+        ("Sovereign Dollar Bonds", "Savings & Safety", total_cash * 0.15),
+        ("Family Office Expenses", "Essential Needs", total_cash * 0.05),
+        ("Luxury Travel / Gaming Setup", "Impulse / Fun Wants", total_cash * 0.10)
+    ]
     ai_rules = {"Business & Investing": 0.70, "Savings & Safety": 0.20, "Essential Needs": 0.05, "Impulse / Fun Wants": 0.05}
 
 presets = st.session_state.get("loaded_slots") or default_presets
 st.sidebar.info(f"**AI Mode:** {stage}")
 
-tab1, tab2, tab3, tab4 = st.tabs(["🧠 5-Slot AI & Health Score", "📈 Wealth Growth Simulator", "🎯 Goal Countdown", "📡 Live Market & Rebalancer"])
+tab1, tab2, tab3, tab4 = st.tabs([
+    "🧠 5-Slot AI & Health Score",
+    "📈 Wealth Growth Simulator",
+    "🎯 Goal Countdown",
+    "📡 Live Market & Rebalancer"
+])
 
+# ==================== TAB 1: 5-SLOT AI & HEALTH SCORE ====================
 with tab1:
     cats = ["Business & Investing", "Savings & Safety", "Essential Needs", "Impulse / Fun Wants"]
     slot_data = []
@@ -147,33 +171,30 @@ with tab1:
     m1.metric("💰 Available Cash", f"{symbol}{total_cash:,.2f}")
     m2.metric("🧾 Total Planned", f"{symbol}{planned:,.2f}")
     m3.metric("🏦 Balance Left", f"{symbol}{leftover:,.2f}")
-    m4.metric("🏆 Money Health Score", f"{score} / 100", "Strong!" if score >= 75 else "Needs Work")
+    m4.metric("🏆 Money Health Score", f"{score} / 100", "Strong!" if score >= 75 else "Needs Balance")
 
     if planned > total_cash:
-        st.error(f"🚨 Overspending Alert! You planned {symbol}{abs(leftover):,.2f} more than you have.")
+        st.error(f"⚠️ Over budget by {symbol}{planned - total_cash:,.2f}! Reduce one of your slots.")
+    elif leftover > 0:
+        st.info(f"💡 You still have {symbol}{leftover:,.2f} unassigned. Consider putting it into **Business & Investing** or **Savings & Safety**.")
 
-    for cat in cats:
-        sub = df[df["Category"] == cat]
-        df.loc[sub.index, "AI Recommended"] = round((total_cash * ai_rules[cat]) / len(sub), 2) if len(sub) > 0 else 0.0
-    df["Diff"] = df["AI Recommended"] - df["Your Amount"]
-
+    st.divider()
     ch1, ch2 = st.columns(2)
     with ch1:
-        st.plotly_chart(px.pie(df, values="Your Amount", names="Item", hole=0.45, title="📊 Your 5-Slot Breakdown"), use_container_width=True)
+        fig_pie = px.pie(df, values="Your Amount", names="Category", title="Your Spending Breakdown", hole=0.45)
+        st.plotly_chart(fig_pie, use_container_width=True)
     with ch2:
-        fig = go.Figure([go.Bar(name="Your Plan", x=df["Item"], y=df["Your Amount"], marker_color="#EF4444"), go.Bar(name="AI Recommended", x=df["Item"], y=df["AI Recommended"], marker_color="#10B981")])
-        fig.update_layout(barmode="group", title="🤖 Your Plan vs. AI Recommendation")
-        st.plotly_chart(fig, use_container_width=True)
+        cat_summary = df.groupby("Category")["Your Amount"].sum().reindex(cats, fill_value=0).reset_index()
+        cat_summary["AI Recommended"] = cat_summary["Category"].map(lambda c: total_cash * ai_rules[c])
+        fig_bar = go.Figure(data=[
+            go.Bar(name="Your Plan", x=cat_summary["Category"], y=cat_summary["Your Amount"], marker_color="#3B82F6"),
+            go.Bar(name="AI Target", x=cat_summary["Category"], y=cat_summary["AI Recommended"], marker_color="#10B981")
+        ])
+        fig_bar.update_layout(title=f"Your Plan vs. AI Target ({stage})", barmode="group")
+        st.plotly_chart(fig_bar, use_container_width=True)
 
-    verdicts = []
-    thresh = max(1.0, total_cash * 0.01)
-    for _, r in df.iterrows():
-        if r["Category"] == "Impulse / Fun Wants" and r["Diff"] < -thresh:
-            verdicts.append(f"🛑 CUT SPENDING by {symbol}{abs(r['Diff']):,.2f}")
-        elif r["Category"] in ["Business & Investing", "Savings & Safety"] and r["Diff"] > thresh:
-            verdicts.append(f"🚀 INVEST {symbol}{r['Diff']:,.2f} MORE")
-        elif abs(r["Diff"]) <= thresh:
-            verdicts.append("✅ ON TARGET")
-        else:
-            verdicts.append(f"🟢 SAFE ({symbol}{abs(r['Diff']):,.2f} buffer)")
+# ==================== TAB 2: WEALTH GROWTH SIMULATOR ====================
+with tab2:
+    st.subheader("📈 Compound Growth Simulator (See Your Future Wealth)")
+    st.caption("Starting early at 15 gives you a massive time advantage with compound growth.")
 
