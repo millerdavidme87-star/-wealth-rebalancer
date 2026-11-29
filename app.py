@@ -31,38 +31,31 @@ def get_live_rates():
 
 live_rates = get_live_rates()
 
-# ==================== HEADER BANNER WITH AI ILLUSTRATION ====================
+# ==================== HEADER BANNER ====================
 st.markdown("""
-<div style="background: linear-gradient(135deg, #0F172A 0%, #1E3A8A 55%, #059669 100%); padding: 24px 30px; border-radius: 18px; color: white; display: flex; align-items: center; justify-content: space-between; margin-bottom: 18px; box-shadow: 0 10px 25px rgba(15, 23, 42, 0.25);">
+<div style="background:linear-gradient(135deg,#0F172A 0%,#1E3A8A 55%,#059669 100%);padding:22px 28px;border-radius:16px;color:white;display:flex;align-items:center;justify-content:space-between;margin-bottom:18px;">
   <div>
-    <div style="display: inline-block; background: rgba(16, 185, 129, 0.2); border: 1px solid #34D399; color: #6EE7B7; padding: 3px 10px; border-radius: 20px; font-size: 11px; font-weight: bold; margin-bottom: 8px;">⚡ NEXT-GEN AI WEALTH ENGINE</div>
-    <h1 style="margin: 0; font-size: 28px; color: white; letter-spacing: -0.5px;">🌍 ApexWealth & SmartMoney AI</h1>
-    <p style="margin: 6px 0 0 0; font-size: 14px; color: #E2E8F0;">5-Slot AI Budgeting • Health Score • USD Millionaire Simulator • Live Global Markets</p>
+    <div style="background:rgba(16,185,129,0.2);border:1px solid #34D399;color:#6EE7B7;padding:2px 10px;border-radius:20px;font-size:11px;font-weight:bold;display:inline-block;margin-bottom:6px;">⚡ NEXT-GEN AI WEALTH ENGINE</div>
+    <h1 style="margin:0;font-size:26px;color:white;">🌍 ApexWealth & SmartMoney AI</h1>
+    <p style="margin:6px 0 0 0;font-size:14px;color:#E2E8F0;">5-Slot AI Budgeting • Health Score • USD Millionaire Simulator • Live Global Markets</p>
   </div>
-  <svg width="110" height="75" viewBox="0 0 120 80" fill="none" xmlns="http://w3.org">
-    <circle cx="60" cy="40" r="36" fill="url(#glow)" opacity="0.35"/>
-    <rect x="16" y="44" width="14" height="26" rx="4" fill="#60A5FA"/>
-    <rect x="38" y="32" width="14" height="38" rx="4" fill="#34D399"/>
-    <rect x="60" y="20" width="14" height="50" rx="4" fill="#FBBF24"/>
-    <rect x="82" y="8" width="14" height="62" rx="4" fill="#F472B6"/>
+  <svg width="100" height="70" viewBox="0 0 120 80" fill="none" xmlns="http://w3.org">
+    <rect x="14" y="44" width="14" height="26" rx="4" fill="#60A5FA"/>
+    <rect x="36" y="32" width="14" height="38" rx="4" fill="#34D399"/>
+    <rect x="58" y="20" width="14" height="50" rx="4" fill="#FBBF24"/>
+    <rect x="80" y="8" width="14" height="62" rx="4" fill="#F472B6"/>
     <path d="M18 36 L44 24 L66 14 L92 4" stroke="#FFFFFF" stroke-width="3.5" stroke-linecap="round"/>
     <circle cx="92" cy="4" r="4.5" fill="#FBBF24"/>
-    <defs>
-      <radialGradient id="glow" cx="0" cy="0" r="1" gradientUnits="userSpaceOnUse" gradientTransform="translate(60 40) scale(36)">
-        <stop stop-color="#34D399"/>
-        <stop offset="1" stop-color="#0F172A" stop-opacity="0"/>
-      </radialGradient>
-    </defs>
   </svg>
 </div>
 """, unsafe_allow_html=True)
 
 # ==================== SIDEBAR ====================
 st.sidebar.markdown("""
-<div style="text-align: center; padding: 12px; background: linear-gradient(135deg, #0F172A, #1E293B); border-radius: 14px; color: white; margin-bottom: 12px; border: 1px solid #334155;">
-  <div style="font-size: 26px;">💎</div>
-  <div style="font-weight: bold; font-size: 15px; letter-spacing: 0.5px;">APEXWEALTH CLOUD</div>
-  <div style="font-size: 11px; color: #34D399;">10/10 Visual Commercial Edition</div>
+<div style="text-align:center;padding:12px;background:#0F172A;border-radius:12px;color:white;margin-bottom:12px;border:1px solid #334155;">
+  <div style="font-size:24px;">💎</div>
+  <div style="font-weight:bold;font-size:15px;">APEXWEALTH CLOUD</div>
+  <div style="font-size:11px;color:#34D399;">10/10 Commercial Edition</div>
 </div>
 """, unsafe_allow_html=True)
 
@@ -72,7 +65,7 @@ if supabase and st.sidebar.button("☁️ Load Saved Cloud Plan", use_container_
     try:
         res = supabase.table("user_plans").select("plan_data").eq("user_id", user_id).execute()
         if res.data:
-            saved = res.data[0]["plan_data"]
+            saved = res.data["plan_data"]
             st.session_state.custom_cash = float(saved.get("total_cash", 25000.0))
             st.session_state.loaded_slots = saved.get("slots", None)
             st.sidebar.success("✅ Loaded from cloud!")
@@ -96,19 +89,19 @@ if symbol != "$":
 if "custom_cash" not in st.session_state:
     st.session_state.custom_cash = 25000.0 if symbol == "₦" else 100.0
 
-q_vals = [5000, 25000, 500000, 10000000] if symbol == "₦" else [100, 1000, 50000, 1000000]
+q_vals = if symbol == "₦" else
 qb1, qb2 = st.sidebar.columns(2)
-if qb1.button(f"{symbol}{q_vals[0]:,}", use_container_width=True):
-    st.session_state.custom_cash = float(q_vals[0])
+if qb1.button(f"{symbol}{q_vals:,}", use_container_width=True):
+    st.session_state.custom_cash = float(q_vals)
     st.session_state.loaded_slots = None
-if qb2.button(f"{symbol}{q_vals[1]:,}", use_container_width=True):
-    st.session_state.custom_cash = float(q_vals[1])
+if qb2.button(f"{symbol}{q_vals:,}", use_container_width=True):
+    st.session_state.custom_cash = float(q_vals)
     st.session_state.loaded_slots = None
-if qb1.button(f"{symbol}{q_vals[2]:,}", use_container_width=True):
-    st.session_state.custom_cash = float(q_vals[2])
+if qb1.button(f"{symbol}{q_vals:,}", use_container_width=True):
+    st.session_state.custom_cash = float(q_vals)
     st.session_state.loaded_slots = None
-if qb2.button(f"{symbol}{q_vals[3]:,}", use_container_width=True):
-    st.session_state.custom_cash = float(q_vals[3])
+if qb2.button(f"{symbol}{q_vals:,}", use_container_width=True):
+    st.session_state.custom_cash = float(q_vals)
     st.session_state.loaded_slots = None
 
 total_cash = st.sidebar.number_input(
@@ -123,8 +116,7 @@ st.session_state.custom_cash = total_cash
 usd_eq = total_cash / rate
 if usd_eq < 200:
     stage = "Starter / Hustle Builder"
-    tier_badge = "🚀"
-    tier_color = "#3B82F6"
+    tier_badge, tier_color = "🚀", "#3B82F6"
     default_presets = [
         ("Small Business / Hustle", "Business & Investing", total_cash * 0.35),
         ("Emergency Savings", "Savings & Safety", total_cash * 0.15),
@@ -135,8 +127,7 @@ if usd_eq < 200:
     ai_rules = {"Business & Investing": 0.45, "Savings & Safety": 0.15, "Essential Needs": 0.25, "Impulse / Fun Wants": 0.15}
 elif usd_eq < 5000:
     stage = "Middle-Income / Growing Earner"
-    tier_badge = "🛡️"
-    tier_color = "#10B981"
+    tier_badge, tier_color = "🛡️", "#10B981"
     default_presets = [
         ("Rent & Utility Bills", "Essential Needs", total_cash * 0.35),
         ("Treasury Bills / Mutual Funds", "Business & Investing", total_cash * 0.20),
@@ -147,8 +138,7 @@ elif usd_eq < 5000:
     ai_rules = {"Business & Investing": 0.30, "Savings & Safety": 0.15, "Essential Needs": 0.45, "Impulse / Fun Wants": 0.10}
 else:
     stage = "High-Net-Worth / Millionaire Tier"
-    tier_badge = "👑"
-    tier_color = "#F59E0B"
+    tier_badge, tier_color = "👑", "#F59E0B"
     default_presets = [
         ("Tech & Global Equities", "Business & Investing", total_cash * 0.45),
         ("Commercial Real Estate", "Business & Investing", total_cash * 0.25),
@@ -161,31 +151,31 @@ else:
 presets = st.session_state.get("loaded_slots") or default_presets
 
 st.sidebar.markdown(f"""
-<div style="background: #0F172A; border-left: 4px solid {tier_color}; padding: 12px; border-radius: 10px; color: white; margin-top: 10px;">
-  <div style="font-size: 22px;">{tier_badge}</div>
-  <div style="font-size: 12px; color: #94A3B8;">ACTIVE AI TIER</div>
-  <div style="font-weight: bold; font-size: 14px; color: {tier_color};">{stage}</div>
-  <div style="font-size: 12px; color: #CBD5E1; margin-top: 4px;">USD Power: <b>${usd_eq:,.2f}</b></div>
+<div style="background:#0F172A;border-left:4px solid {tier_color};padding:12px;border-radius:10px;color:white;margin-top:10px;">
+  <div style="font-size:22px;">{tier_badge}</div>
+  <div style="font-size:11px;color:#94A3B8;">ACTIVE AI TIER</div>
+  <div style="font-weight:bold;font-size:14px;color:{tier_color};">{stage}</div>
+  <div style="font-size:12px;color:#CBD5E1;margin-top:4px;">USD Power: <b>${usd_eq:,.2f}</b></div>
 </div>
 """, unsafe_allow_html=True)
 
-# ==================== TABS ====================
+# ==================== 4 TABS ====================
 tab1, tab2, tab3, tab4 = st.tabs([
     "🧠 5-Slot AI & Health Score",
-    "🚀 USD Millionaire Simulator",
-    "🎯 Smart Goal Vault",
-    "📡 Live Markets & Pro Rebalancer"
+    "🚀 Freedom & Millionaire Simulator",
+    "🎯 Smart Goal & Streak Vault",
+    "📡 Live Global Markets & Pro AI Rebalancer"
 ])
 
 # -------------------- TAB 1: 5-SLOT AI & HEALTH SCORE --------------------
 with tab1:
     cats = ["Business & Investing", "Savings & Safety", "Essential Needs", "Impulse / Fun Wants"]
-    slot_data = []
+    slot_data =
     for i in range(5):
-        c1, c2, c3 = st.columns([2, 1.5, 1.5])
-        name = c1.text_input(f"Item {i+1}", value=presets[i][0], key=f"n_{i}_{total_cash}_{symbol}")
-        cat = c2.selectbox(f"Category {i+1}", cats, index=cats.index(presets[i][1]), key=f"c_{i}_{total_cash}_{symbol}")
-        amt = c3.number_input(f"Amount {i+1} ({symbol})", 0.0, value=round(float(presets[i][2]), 2), step=10.0, key=f"a_{i}_{total_cash}_{symbol}")
+        c1, c2, c3 = st.columns()
+        name = c1.text_input(f"Item {i+1}", value=presets[i], key=f"n_{i}_{total_cash}_{symbol}")
+        cat = c2.selectbox(f"Category {i+1}", cats, index=cats.index(presets[i]), key=f"c_{i}_{total_cash}_{symbol}")
+        amt = c3.number_input(f"Amount {i+1} ({symbol})", 0.0, value=round(float(presets[i]), 2), step=10.0, key=f"a_{i}_{total_cash}_{symbol}")
         slot_data.append({"Item": name, "Category": cat, "Your Amount": amt})
 
     if supabase:
@@ -203,3 +193,12 @@ with tab1:
     score = int(max(10, min(100, 50 + (invest_save_pct * 0.8) - (max(0, fun_pct - 15) * 1.5) - (25 if planned > total_cash else 0))))
 
     badge_bg = "#064E3B" if score >= 75 else "#1E293B"
+    badge_accent = "#10B981" if score >= 75 else "#F59E0B"
+    badge_title = "ELITE WEALTH BUILDER" if score >= 75 else "GROWING STRATEGIST"
+
+    st.markdown(f"""
+    <div style="background:{badge_bg};border:1px solid {badge_accent};padding:14px 20px;border-radius:14px;color:white;display:flex;align-items:center;justify-content:space-between;margin:12px 0;">
+      <div style="display:flex;align-items:center;gap:14px;">
+        <div style="font-size:32px;">🏆</div>
+        <div>
+          <div style="font-size:11px;color:{badge_accent};font-weight:bold;">AI MONEY HEALTH RANK</div>
