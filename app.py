@@ -70,9 +70,12 @@ if supabase and st.sidebar.button("☁️ Load Saved Cloud Plan", use_container_
         st.sidebar.warning("No saved plan found for this ID yet.")
 
 currencies = {
-    "NGN (₦)": ("₦", live_rates["NGN"]), "USD ($)": ("$", 1.0),
-    "GBP (£)": ("£", live_rates["GBP"]), "EUR (€)": ("€", live_rates["EUR"]),
-    "CAD (C$)": ("C$", live_rates["CAD"]), "ZAR (R)": ("R", live_rates["ZAR"])
+    "NGN (₦)": ("₦", live_rates["NGN"]),
+    "USD ($)": ("$", 1.0),
+    "GBP (£)": ("£", live_rates["GBP"]),
+    "EUR (€)": ("€", live_rates["EUR"]),
+    "CAD (C$)": ("C$", live_rates["CAD"]),
+    "ZAR (R)": ("R", live_rates["ZAR"])
 }
 symbol, rate = currencies[st.sidebar.selectbox("Currency", list(currencies.keys()))]
 if symbol != "$":
@@ -97,8 +100,11 @@ if qb2.button(f"{symbol}{q_vals[3]:,}", use_container_width=True):
     st.session_state.loaded_slots = None
 
 total_cash = st.sidebar.number_input(
-    f"Exact Amount ({symbol})", min_value=1.0, value=float(st.session_state.custom_cash),
-    step=100.0 if symbol == "₦" else 10.0, format="%.2f"
+    f"Exact Amount ({symbol})",
+    min_value=1.0,
+    value=float(st.session_state.custom_cash),
+    step=100.0 if symbol == "₦" else 10.0,
+    format="%.2f"
 )
 st.session_state.custom_cash = total_cash
 
@@ -197,4 +203,3 @@ with tab1:
         st.plotly_chart(fig_bar, use_container_width=True)
 
 # -------------------- TAB 2: WEALTH GROWTH SIMULATOR --------------------
-with tab2:
