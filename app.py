@@ -41,7 +41,7 @@ st.sidebar.markdown("**⚡ Quick Amount Presets:**")
 if "custom_cash" not in st.session_state:
     st.session_state.custom_cash = 25000.0 if symbol == "₦" else 100.0
 
-q_vals = [5000, 25000, 500000, 10000000] if symbol == "₦" else [50, 250, 5000, 1000000]
+q_vals = [5000, 25000, 500000, 10000000] if symbol == "₦" else [100, 1000, 50000, 1000000]
 qb1, qb2 = st.sidebar.columns(2)
 if qb1.button(f"{symbol}{q_vals[0]:,}", use_container_width=True): st.session_state.custom_cash = float(q_vals[0])
 if qb2.button(f"{symbol}{q_vals[1]:,}", use_container_width=True): st.session_state.custom_cash = float(q_vals[1])
