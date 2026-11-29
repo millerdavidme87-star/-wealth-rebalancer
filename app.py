@@ -2,6 +2,7 @@ import streamlit as st
 import pandas as pd
 import plotly.express as px
 import plotly.graph_objects as go
+from datetime import datetime
 
 # 1. Page Configuration
 st.set_page_config(
@@ -10,7 +11,7 @@ st.set_page_config(
     layout="wide"
 )
 
-# Helper function to format large numbers cleanly (e.g., $1.50M or ₦2.40B)
+# Helper function to format large numbers cleanly
 def format_large(val, symbol):
     if abs(val) >= 1_000_000_000:
         return f"{symbol}{val / 1_000_000_000:,.2f}B"
@@ -21,15 +22,16 @@ def format_large(val, symbol):
 
 # 2. Header
 st.title("🌍 ApexWealth: Global Portfolio Rebalancer")
-st.markdown("Institutional-grade multi-currency asset allocation for high-net-worth investors.")
+st.markdown("Institutional-grade multi-currency asset allocation and downloadable execution reports.")
 st.divider()
 
-# 3. Sidebar Settings: Global Currencies & Scale
-st.sidebar.header("🌐 Global Currency & Scale")
+# 3. Sidebar Settings: Client Name, Currency & Scale
+st.sidebar.header("👤 Client & Currency")
+client_name = st.sidebar.text_input("Investor / Portfolio Name", value="Aliko Ventures")
 
 currencies = {
-    "USD ($) - US Dollar": {"symbol": "$", "rate": 1},
     "NGN (₦) - Nigerian Naira": {"symbol": "₦", "rate": 1500},
+    "USD ($) - US Dollar": {"symbol": "$", "rate": 1},
     "GBP (£) - British Pound": {"symbol": "£", "rate": 0.78},
     "EUR (€) - Euro": {"symbol": "€", "rate": 0.92},
     "CAD (C$) - Canadian Dollar": {"symbol": "C$", "rate": 1.38},
@@ -88,7 +90,7 @@ profiles = {
 
 target_allocation = profiles[risk_profile]
 
-# 5. Sidebar Holdings Inputs (Scaled in Millions)
+# 5. Sidebar Holdings Inputs
 st.sidebar.header(f"💰 Current Holdings ({symbol})")
 step_amount = float(10000 * scale)
 
@@ -143,13 +145,16 @@ if total_capital > 0:
         diff = target_val - current_val
 
         if diff > threshold:
-            action = f"🟢 BUY {symbol}{diff:,.2f}"
+            action = f"BUY {symbol}{diff:,.2f}"
+            display_action = f"🟢 {action}"
             trades_count += 1
         elif diff < -threshold:
-            action = f"🔴 SELL {symbol}{abs(diff):,.2f}"
+            action = f"SELL {symbol}{abs(diff):,.2f}"
+            display_action = f"🔴 {action}"
             trades_count += 1
         else:
-            action = "⚪ HOLD"
+            action = "HOLD"
+            display_action = "⚪ HOLD"
 
         rows.append({
             "Asset Class": asset,
@@ -157,7 +162,8 @@ if total_capital > 0:
             "Current %": round(current_pct * 100, 1),
             "Target %": round(target_pct * 100, 1),
             "Target Value": target_val,
-            "Recommended Action": action
+            "Clean Action": action,
+            "Recommended Action": display_action
         })
 
     df = pd.DataFrame(rows)
@@ -203,7 +209,7 @@ if total_capital > 0:
     st.divider()
 
     # Execution Table
-    st.subheader("📋 Institutional Execution Ledger")
+    st.subheader(f"📋 Institutional Execution Ledger — {client_name}")
     display_df = pd.DataFrame({
         "Asset Class": df["Asset Class"],
         "Current Value": df["Current Value"].apply(lambda x: f"{symbol}{x:,.2f}"),
@@ -214,5 +220,28 @@ if total_capital > 0:
     })
     st.dataframe(display_df, use_container_width=True, hide_index=True)
 
+    # Pro Feature: Downloadable CSV Report
+    export_df = pd.DataFrame({
+        "Client Name": [client_name] * len(df),
+        "Date": [datetime.now().strftime("%Y-%m-%d")] * len(df),
+        "Strategy": [risk_profile] * len(df),
+        "Asset Class": df["Asset Class"],
+        "Current Value": df["Current Value"].apply(lambda x: f"{symbol}{x:,.2f}"),
+        "Current Allocation (%)": df["Current %"],
+        "Target Allocation (%)": df["Target %"],
+        "Target Value": df["Target Value"].apply(lambda x: f"{symbol}{x:,.2f}"),
+        "Execution Order": df["Clean Action"]
+    })
+
+    csv_data = export_df.to_csv(index=False).encode("utf-8")
+
+    st.download_button(
+        label="📥 Download Official Rebalance Report (CSV / Excel)",
+        data=csv_data,
+        file_name=f"{client_name.replace(' ', '_')}_Rebalance_Report.csv",
+        mime="text/csv",
+        type="primary"
+    )
+
 else:
-    st.warning(f"Enter a portfolio value above {symbol}0 in the sidebar to run the rebalance engine.")
+    st.warning(f"Enter a portfolio value above {symbol}0 in the sidebar to generate your rebalance plan.")
