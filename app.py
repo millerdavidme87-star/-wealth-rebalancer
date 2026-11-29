@@ -173,7 +173,6 @@ st.sidebar.markdown(f"""
   <div style="font-size:12px;color:#CBD5E1;margin-top:4px;">USD Power: <b>${usd_eq:,.2f}</b></div>
 </div>
 """, unsafe_allow_html=True)
-
 # ==================== 4 TABS ====================
 tab1, tab2, tab3, tab4 = st.tabs((
     "🧠 5-Slot AI & Health Score",
@@ -182,7 +181,6 @@ tab1, tab2, tab3, tab4 = st.tabs((
     "📡 Live Global Markets & Pro AI Rebalancer"
 ))
 
-# -------------------- TAB 1: 5-SLOT AI & HEALTH SCORE --------------------
 with tab1:
     cats = ("Business & Investing", "Savings & Safety", "Essential Needs", "Impulse / Fun Wants")
     slot_data = list()
@@ -196,3 +194,119 @@ with tab1:
     if supabase:
         if st.button("💾 Save My 5-Slot Plan to Cloud", type="primary"):
             payload = {"total_cash": total_cash, "slots": list((s["Item"], s["Category"], s["Your Amount"]) for s in slot_data)}
+            supabase.table("user_plans").upsert({"user_id": user_id, "plan_data": payload}).execute()
+            st.success(f"☁️ Saved permanently for **{user_id}**!")
+
+    df = pd.DataFrame(slot_data)
+    planned = df["Your Amount"].sum()
+    leftover = total_cash - planned
+    invest_save_pct = (df.loc[df["Category"].isin(("Business & Investing", "Savings & Safety")), "Your Amount"].sum() / total_cash) * 100
+    fun_pct = (df.loc[df["Category"] == "Impulse / Fun Wants", "Your Amount"].sum() / total_cash) * 100
+    score = int(max(10, min(100, 50 + (invest_save_pct * 0.8) - (max(0, fun_pct - 15) * 1.5) - (25 if planned > total_cash else 0))))
+
+    m1, m2, m3, m4 = st.columns(4)
+    m1.metric("💰 Available Cash", f"{symbol}{total_cash:,.2f}")
+    m2.metric("🧾 Total Planned", f"{symbol}{planned:,.2f}")
+    m3.metric("🏦 Balance Left", f"{symbol}{leftover:,.2f}")
+    m4.metric("🏆 Money Health Score", f"{score} / 100", "Strong!" if score >= 75 else "Needs Balance")
+
+    st.subheader(f"💡 AI Where-To-Invest Guide ({stage})")
+    ic1, ic2, ic3 = st.columns(3)
+    ic1.success(f"**{invest_ideas[0][0]}**\n\n{invest_ideas[0][1]}")
+    ic2.info(f"**{invest_ideas[1][0]}**\n\n{invest_ideas[1][1]}")
+    ic3.warning(f"**{invest_ideas[2][0]}**\n\n{invest_ideas[2][1]}")
+
+    ch1, ch2 = st.columns(2)
+    with ch1:
+        st.plotly_chart(px.pie(df, values="Your Amount", names="Category", title="Your Spending Breakdown", hole=0.45), use_container_width=True)
+    with ch2:
+        cat_summary = df.groupby("Category")["Your Amount"].sum().reindex(cats, fill_value=0).reset_index()
+        cat_summary["AI Recommended"] = cat_summary["Category"].map(lambda c: total_cash * ai_rules[c])
+        fig_bar = go.Figure(data=list((
+            go.Bar(name="Your Plan", x=cat_summary["Category"], y=cat_summary["Your Amount"], marker_color="#3B82F6"),
+            go.Bar(name="AI Target", x=cat_summary["Category"], y=cat_summary["AI Recommended"], marker_color="#10B981")
+        )))
+        fig_bar.update_layout(title="Your Plan vs. AI Target", barmode="group")
+        st.plotly_chart(fig_bar, use_container_width=True)
+
+with tab2:
+    st.subheader("🚀 Freedom & Millionaire Simulator ($100K & $1M Path)")
+    default_monthly_usd = float(df.loc[df["Category"] == "Business & Investing", "Your Amount"].sum()) / rate
+    s1, s2, s3, s4 = st.columns(4)
+    user_age = s1.number_input("Your Age", 10, 80, 15)
+    start_usd = s2.number_input("Starting ($ USD)", 0.0, value=round(usd_eq, 2), step=50.0)
+    monthly_usd = s3.number_input("Monthly Invest ($ USD)", 0.0, value=max(10.0, round(default_monthly_usd, 2)), step=25.0)
+    years = s4.slider("Years to Grow", 1, 40, 15)
+    annual_rate = st.slider("Annual Return (%)", 2.0, 25.0, 12.0, 0.5)
+
+    timeline = list()
+    bal, contributed, age_100k, age_1m = start_usd, start_usd, None, None
+    monthly_rate = (annual_rate / 100) / 12
+    for m in range(0, years * 12 + 1):
+        yr = m // 12
+        if age_100k is None and bal >= 100000:
+            age_100k = user_age + yr
+        if age_1m is None and bal >= 1000000:
+            age_1m = user_age + yr
+        if m % 12 == 0:
+            timeline.append({"Age": f"Age {user_age + yr}", "ApexWealth ($)": round(bal, 2), "Idle Cash ($)": round(contributed, 2)})
+        bal = bal * (1 + monthly_rate) + monthly_usd
+        contributed += monthly_usd
+
+    sim_df = pd.DataFrame(timeline)
+    final_usd = sim_df["ApexWealth ($)"].iloc[-1]
+    k1, k2, k3 = st.columns(3)
+    k1.metric(f"💎 Projected (Age {user_age + years})", f"${final_usd:,.2f}")
+    k2.metric(f"🌍 Local Value ({symbol})", f"{symbol}{final_usd * rate:,.0f}")
+    k3.metric("🎯 % to $1,000,000 USD", f"{min(100.0, (final_usd / 1000000) * 100):.1f}%")
+
+    fig_sim = go.Figure()
+    fig_sim.add_trace(go.Scatter(x=sim_df["Age"], y=sim_df["ApexWealth ($)"], mode="lines+markers", name="ApexWealth ($)", fill="tozeroy", line=dict(color="#10B981", width=3)))
+    fig_sim.add_trace(go.Scatter(x=sim_df["Age"], y=sim_df["Idle Cash ($)"], mode="lines", name="Idle Cash ($)", line=dict(color="#F87171", dash="dash")))
+    fig_sim.update_layout(title="Your Compound Path to $100K & $1,000,000 USD")
+    st.plotly_chart(fig_sim, use_container_width=True)
+
+with tab3:
+    st.subheader("🎯 Smart Goal & Streak Vault")
+    g1, g2, g3 = st.columns(3)
+    goal_name = g1.text_input("Target Goal", value="First $10,000 Startup & Tech Fund")
+    goal_target = g2.number_input(f"Goal Target ({symbol})", 1.0, value=float(total_cash * 5), step=100.0)
+    monthly_save_rate = g3.number_input(f"Monthly Save ({symbol}/mo)", 1.0, value=max(10.0, float(df.loc[df["Category"].isin(("Business & Investing", "Savings & Safety")), "Your Amount"].sum())), step=50.0)
+    current_saved = float(df.loc[df["Category"].isin(("Business & Investing", "Savings & Safety")), "Your Amount"].sum())
+    remaining = max(0.0, goal_target - current_saved)
+    st.progress(min(1.0, current_saved / goal_target), text=f"{min(100.0, (current_saved / goal_target) * 100):.1f}% Funded")
+    if remaining > 0:
+        months_needed = remaining / monthly_save_rate
+        target_date = datetime.now() + timedelta(days=int(months_needed * 30.4))
+        c_a, c_b, c_c = st.columns(3)
+        c_a.metric("📉 Still Needed", f"{symbol}{remaining:,.2f}")
+        c_b.metric("⏳ Months Needed", f"{months_needed:.1f}")
+        c_c.metric("📅 Target Hit Date", target_date.strftime("%b %d, %Y"))
+
+with tab4:
+    st.subheader("📡 Live Global Markets & Pro AI Rebalancer")
+    tickers = ("NVDA", "AAPL", "MSFT", "SPY", "BTC-USD")
+    cols = st.columns(len(tickers))
+    for idx, t in enumerate(tickers):
+        try:
+            hist = yf.Ticker(t).history(period="5d")
+            if len(hist) >= 2:
+                p, prev = float(hist["Close"].iloc[-1]), float(hist["Close"].iloc[-2])
+                cols[idx].metric(t, f"${p:,.2f}", f"{((p - prev) / prev) * 100:+.2f}%")
+        except Exception:
+            cols[idx].metric(t, "N/A")
+
+    custom_ticker = st.text_input("🔍 Search Ticker (e.g. TSLA, AMZN, ETH-USD)", value="NVDA").strip().upper()
+    if custom_ticker:
+        c_hist = yf.Ticker(custom_ticker).history(period="1mo")
+        if not c_hist.empty:
+            st.plotly_chart(px.area(c_hist, x=c_hist.index, y="Close", title=f"{custom_ticker} — 30-Day Chart ($ USD)"), use_container_width=True)
+
+    rebalance_rows = list()
+    for c in cats:
+        actual = float(df.loc[df["Category"] == c, "Your Amount"].sum())
+        ideal = round(total_cash * ai_rules[c], 2)
+        diff = ideal - actual
+        action = "✅ On Target" if abs(diff) < 1 else (f"➕ Add {symbol}{diff:,.2f}" if diff > 0 else f"➖ Trim {symbol}{abs(diff):,.2f}")
+        rebalance_rows.append({"Category": c, f"Current ({symbol})": round(actual, 2), f"AI Ideal ({symbol})": ideal, "Action": action})
+    st.dataframe(pd.DataFrame(rebalance_rows), use_container_width=True, hide_index=True)
