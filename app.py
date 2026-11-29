@@ -6,9 +6,8 @@ import yfinance as yf
 
 st.set_page_config(page_title="ApexWealth & SmartMoney", page_icon="🌍", layout="wide")
 
-# Custom Visual Hero Banner (Crisp SVG + Gradient Card)
-hero_html = """
-<div style="background: linear-gradient(135deg, #0F172A 0%, #1E3A8A 60%, #10B981 100%); padding: 24px 30px; border-radius: 16px; color: white; display: flex; align-items: center; justify-content: space-between; margin-bottom: 20px; box-shadow: 0 4px 15px rgba(0,0,0,0.15);">
+st.markdown("""
+<div style="background: linear-gradient(135deg, #0F172A 0%, #1E3A8A 60%, #10B981 100%); padding: 24px 30px; border-radius: 16px; color: white; display: flex; align-items: center; justify-content: space-between; margin-bottom: 20px;">
   <div>
     <h1 style="margin: 0; font-size: 28px; color: white;">🌍 ApexWealth & SmartMoney AI</h1>
     <p style="margin: 6px 0 0 0; font-size: 15px; color: #E2E8F0;">Smart spending, mistake prevention & global wealth growth—built for <b>₦1,000 to ₦100,000,000+</b>.</p>
@@ -21,18 +20,15 @@ hero_html = """
     <path d="M12 32 L36 20 L58 12 L82 4" stroke="white" stroke-width="3" stroke-linecap="round"/>
   </svg>
 </div>
-"""
-st.markdown(hero_html, unsafe_allow_html=True)
+""", unsafe_allow_html=True)
 
-# Visual Sidebar Logo
-sidebar_logo = """
+st.sidebar.markdown("""
 <div style="text-align: center; padding: 12px; background: #1E293B; border-radius: 12px; color: white; margin-bottom: 12px;">
   <div style="font-size: 28px;">💎</div>
   <div style="font-weight: bold; font-size: 16px;">APEXWEALTH AI</div>
   <div style="font-size: 11px; color: #94A3B8;">Smart Money Engine</div>
 </div>
-"""
-st.sidebar.markdown(sidebar_logo, unsafe_allow_html=True)
+""", unsafe_allow_html=True)
 
 user_name = st.sidebar.text_input("Your Name / Portfolio", value="David")
 currencies = {
@@ -45,7 +41,7 @@ st.sidebar.markdown("**⚡ Quick Amount Presets:**")
 if "custom_cash" not in st.session_state:
     st.session_state.custom_cash = 25000.0 if symbol == "₦" else 100.0
 
-q_vals = [5000, 25000, 500000, 10000000] if symbol == "₦" else [100, 1000, 50000, 1000000]
+q_vals = [5000, 25000, 500000, 10000000] if symbol == "₦" else [50, 250, 5000, 1000000]
 qb1, qb2 = st.sidebar.columns(2)
 if qb1.button(f"{symbol}{q_vals[0]:,}", use_container_width=True): st.session_state.custom_cash = float(q_vals[0])
 if qb2.button(f"{symbol}{q_vals[1]:,}", use_container_width=True): st.session_state.custom_cash = float(q_vals[1])
@@ -95,7 +91,6 @@ st.sidebar.info(f"**AI Mode:** {stage}")
 tab1, tab2 = st.tabs(["🧠 5-Slot Real-Life AI Planner", "📈 Live Market & Millionaire Rebalancer"])
 
 with tab1:
-    # 4 Visual Category Cards at the Top
     vc1, vc2, vc3, vc4 = st.columns(4)
     vc1.info("🚀 **Business & Investing**\n\nGrows your future wealth")
     vc2.success("🛡️ **Savings & Safety**\n\nProtects against emergencies")
@@ -189,3 +184,7 @@ with tab2:
     elif "Aggressive" in strat:
         targets = {"Tech Equities": 0.55, "Real Estate": 0.15, "Sovereign Bonds": 0.05, "Venture Capital": 0.25}
     else:
+        targets = {"Tech Equities": 0.40, "Real Estate": 0.25, "Sovereign Bonds": 0.20, "Venture Capital": 0.15}
+
+    c1, c2, c3, c4 = st.columns(4)
+    w_tech = c1.number_input(f"Tech Equities ({symbol})", 0.0, value=round(float(total_cash * 0.52), 2), step=10.0)
