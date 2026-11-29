@@ -65,7 +65,7 @@ if supabase and st.sidebar.button("☁️ Load Saved Cloud Plan", use_container_
     try:
         res = supabase.table("user_plans").select("plan_data").eq("user_id", user_id).execute()
         if res.data:
-            saved = res.data["plan_data"]
+            saved = res.data[0].get("plan_data", {})
             st.session_state.custom_cash = float(saved.get("total_cash", 25000.0))
             st.session_state.loaded_slots = saved.get("slots", None)
             st.sidebar.success("✅ Loaded from cloud!")
@@ -75,12 +75,12 @@ if supabase and st.sidebar.button("☁️ Load Saved Cloud Plan", use_container_
         st.sidebar.error(f"Cloud sync error: {e}")
 
 currencies = {
-    "NGN (₦)": ("₦", live_rates["NGN"]),
+    "NGN (₦)": ("₦", live_rates.get("NGN", 1550.0)),
     "USD ($)": ("$", 1.0),
-    "GBP (£)": ("£", live_rates["GBP"]),
-    "EUR (€)": ("€", live_rates["EUR"]),
-    "CAD (C$)": ("C$", live_rates["CAD"]),
-    "ZAR (R)": ("R", live_rates["ZAR"])
+    "GBP (£)": ("£", live_rates.get("GBP", 0.78)),
+    "EUR (€)": ("€", live_rates.get("EUR", 0.92)),
+    "CAD (C$)": ("C$", live_rates.get("CAD", 1.38)),
+    "ZAR (R)": ("R", live_rates.get("ZAR", 18.0))
 }
 symbol, rate = currencies[st.sidebar.selectbox("Currency", list(currencies.keys()))]
 if symbol != "$":
@@ -89,19 +89,19 @@ if symbol != "$":
 if "custom_cash" not in st.session_state:
     st.session_state.custom_cash = 25000.0 if symbol == "₦" else 100.0
 
-q_vals = if symbol == "₦" else
+q_vals = (5000, 25000, 500000, 10000000) if symbol == "₦" else (100, 1000, 50000, 1000000)
 qb1, qb2 = st.sidebar.columns(2)
-if qb1.button(f"{symbol}{q_vals:,}", use_container_width=True):
-    st.session_state.custom_cash = float(q_vals)
+if qb1.button(f"{symbol}{q_vals[0]:,}", use_container_width=True):
+    st.session_state.custom_cash = float(q_vals[0])
     st.session_state.loaded_slots = None
-if qb2.button(f"{symbol}{q_vals:,}", use_container_width=True):
-    st.session_state.custom_cash = float(q_vals)
+if qb2.button(f"{symbol}{q_vals[1]:,}", use_container_width=True):
+    st.session_state.custom_cash = float(q_vals[1])
     st.session_state.loaded_slots = None
-if qb1.button(f"{symbol}{q_vals:,}", use_container_width=True):
-    st.session_state.custom_cash = float(q_vals)
+if qb1.button(f"{symbol}{q_vals[2]:,}", use_container_width=True):
+    st.session_state.custom_cash = float(q_vals[2])
     st.session_state.loaded_slots = None
-if qb2.button(f"{symbol}{q_vals:,}", use_container_width=True):
-    st.session_state.custom_cash = float(q_vals)
+if qb2.button(f"{symbol}{q_vals[3]:,}", use_container_width=True):
+    st.session_state.custom_cash = float(q_vals[3])
     st.session_state.loaded_slots = None
 
 total_cash = st.sidebar.number_input(
@@ -117,36 +117,51 @@ usd_eq = total_cash / rate
 if usd_eq < 200:
     stage = "Starter / Hustle Builder"
     tier_badge, tier_color = "🚀", "#3B82F6"
-    default_presets = [
+    default_presets = (
         ("Small Business / Hustle", "Business & Investing", total_cash * 0.35),
         ("Emergency Savings", "Savings & Safety", total_cash * 0.15),
         ("Food, Transport & Data", "Essential Needs", total_cash * 0.25),
         ("Gaming / Sneakers / Outing", "Impulse / Fun Wants", total_cash * 0.25),
         ("Coding / Skill Course", "Business & Investing", 0.0)
-    ]
+    )
     ai_rules = {"Business & Investing": 0.45, "Savings & Safety": 0.15, "Essential Needs": 0.25, "Impulse / Fun Wants": 0.15}
+    invest_ideas = (
+        ("💻 Digital Skill / Mini Importation", "Use your hustle slot to learn Python/design or flip high-demand items locally."),
+        ("📈 Fractional US Stocks ($5+)", "Invest small amounts into S&P 500 ETFs or tech giants via Bamboo or Trove."),
+        ("🏦 High-Yield PiggyVest / Cowrywise", "Lock your emergency savings away so you earn daily interest and avoid impulse spending.")
+    )
 elif usd_eq < 5000:
     stage = "Middle-Income / Growing Earner"
     tier_badge, tier_color = "🛡️", "#10B981"
-    default_presets = [
+    default_presets = (
         ("Rent & Utility Bills", "Essential Needs", total_cash * 0.35),
         ("Treasury Bills / Mutual Funds", "Business & Investing", total_cash * 0.20),
         ("Emergency Buffer", "Savings & Safety", total_cash * 0.15),
         ("Family Support", "Essential Needs", total_cash * 0.15),
         ("Gaming / Lifestyle Upgrade", "Impulse / Fun Wants", total_cash * 0.15)
-    ]
+    )
     ai_rules = {"Business & Investing": 0.30, "Savings & Safety": 0.15, "Essential Needs": 0.45, "Impulse / Fun Wants": 0.10}
+    invest_ideas = (
+        ("🇺🇸 Dollar Mutual Funds & Eurobonds", "Protect your purchasing power against inflation using Risevest or FBNQuest USD funds."),
+        ("📊 S&P 500 & Nasdaq Index ETFs", "Own the top 500 US companies automatically without guessing individual stocks."),
+        ("🏛️ Nigerian Treasury Bills / FGN Bonds", "Keep your safety buffer in government-backed fixed income with guaranteed yields.")
+    )
 else:
     stage = "High-Net-Worth / Millionaire Tier"
     tier_badge, tier_color = "👑", "#F59E0B"
-    default_presets = [
+    default_presets = (
         ("Tech & Global Equities", "Business & Investing", total_cash * 0.45),
         ("Commercial Real Estate", "Business & Investing", total_cash * 0.25),
         ("Sovereign Dollar Bonds", "Savings & Safety", total_cash * 0.15),
         ("Family Office Expenses", "Essential Needs", total_cash * 0.05),
         ("Luxury Travel / Gaming Setup", "Impulse / Fun Wants", total_cash * 0.10)
-    ]
+    )
     ai_rules = {"Business & Investing": 0.70, "Savings & Safety": 0.20, "Essential Needs": 0.05, "Impulse / Fun Wants": 0.05}
+    invest_ideas = (
+        ("🌐 Global AI & Semiconductor Equities", "Allocate to global leaders (NVDA, MSFT, AAPL) and broad MSCI World ETFs."),
+        ("🏢 Commercial Real Estate & REITs", "Generate quarterly rental cash flow in USD and prime urban hubs."),
+        ("🛡️ Sovereign Dollar Eurobonds", "Preserve multi-million capital in low-risk USD fixed-income instruments.")
+    )
 
 presets = st.session_state.get("loaded_slots") or default_presets
 
@@ -160,45 +175,24 @@ st.sidebar.markdown(f"""
 """, unsafe_allow_html=True)
 
 # ==================== 4 TABS ====================
-tab1, tab2, tab3, tab4 = st.tabs([
+tab1, tab2, tab3, tab4 = st.tabs((
     "🧠 5-Slot AI & Health Score",
     "🚀 Freedom & Millionaire Simulator",
     "🎯 Smart Goal & Streak Vault",
     "📡 Live Global Markets & Pro AI Rebalancer"
-])
+))
 
 # -------------------- TAB 1: 5-SLOT AI & HEALTH SCORE --------------------
 with tab1:
-    cats = ["Business & Investing", "Savings & Safety", "Essential Needs", "Impulse / Fun Wants"]
-    slot_data =
+    cats = ("Business & Investing", "Savings & Safety", "Essential Needs", "Impulse / Fun Wants")
+    slot_data = list()
     for i in range(5):
-        c1, c2, c3 = st.columns()
-        name = c1.text_input(f"Item {i+1}", value=presets[i], key=f"n_{i}_{total_cash}_{symbol}")
-        cat = c2.selectbox(f"Category {i+1}", cats, index=cats.index(presets[i]), key=f"c_{i}_{total_cash}_{symbol}")
-        amt = c3.number_input(f"Amount {i+1} ({symbol})", 0.0, value=round(float(presets[i]), 2), step=10.0, key=f"a_{i}_{total_cash}_{symbol}")
+        c1, c2, c3 = st.columns((2, 1.5, 1.5))
+        name = c1.text_input(f"Item {i+1}", value=presets[i][0], key=f"n_{i}_{total_cash}_{symbol}")
+        cat = c2.selectbox(f"Category {i+1}", cats, index=cats.index(presets[i][1]), key=f"c_{i}_{total_cash}_{symbol}")
+        amt = c3.number_input(f"Amount {i+1} ({symbol})", 0.0, value=round(float(presets[i][2]), 2), step=10.0, key=f"a_{i}_{total_cash}_{symbol}")
         slot_data.append({"Item": name, "Category": cat, "Your Amount": amt})
 
     if supabase:
         if st.button("💾 Save My 5-Slot Plan to Cloud", type="primary"):
-            payload = {"total_cash": total_cash, "slots": [(s["Item"], s["Category"], s["Your Amount"]) for s in slot_data]}
-            supabase.table("user_plans").upsert({"user_id": user_id, "plan_data": payload}).execute()
-            st.success(f"☁️ Saved permanently for **{user_id}**! Load it anytime from any device.")
-
-    df = pd.DataFrame(slot_data)
-    planned = df["Your Amount"].sum()
-    leftover = total_cash - planned
-
-    invest_save_pct = (df[df["Category"].isin(["Business & Investing", "Savings & Safety"])]["Your Amount"].sum() / total_cash) * 100
-    fun_pct = (df[df["Category"] == "Impulse / Fun Wants"]["Your Amount"].sum() / total_cash) * 100
-    score = int(max(10, min(100, 50 + (invest_save_pct * 0.8) - (max(0, fun_pct - 15) * 1.5) - (25 if planned > total_cash else 0))))
-
-    badge_bg = "#064E3B" if score >= 75 else "#1E293B"
-    badge_accent = "#10B981" if score >= 75 else "#F59E0B"
-    badge_title = "ELITE WEALTH BUILDER" if score >= 75 else "GROWING STRATEGIST"
-
-    st.markdown(f"""
-    <div style="background:{badge_bg};border:1px solid {badge_accent};padding:14px 20px;border-radius:14px;color:white;display:flex;align-items:center;justify-content:space-between;margin:12px 0;">
-      <div style="display:flex;align-items:center;gap:14px;">
-        <div style="font-size:32px;">🏆</div>
-        <div>
-          <div style="font-size:11px;color:{badge_accent};font-weight:bold;">AI MONEY HEALTH RANK</div>
+            payload = {"total_cash": total_cash, "slots": list((s["Item"], s["Category"], s["Your Amount"]) for s in slot_data)}
