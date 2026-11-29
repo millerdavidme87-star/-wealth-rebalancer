@@ -31,6 +31,7 @@ def get_live_rates():
 
 live_rates = get_live_rates()
 
+# ==================== HEADER BANNER ====================
 st.markdown("""
 <div style="background: linear-gradient(135deg, #0F172A 0%, #1E3A8A 60%, #10B981 100%); padding: 22px 28px; border-radius: 16px; color: white; display: flex; align-items: center; justify-content: space-between; margin-bottom: 18px;">
   <div>
@@ -47,6 +48,7 @@ st.markdown("""
 </div>
 """, unsafe_allow_html=True)
 
+# ==================== SIDEBAR ====================
 st.sidebar.markdown("""
 <div style="text-align: center; padding: 10px; background: #1E293B; border-radius: 12px; color: white; margin-bottom: 10px;">
   <div style="font-size: 24px;">💎</div>
@@ -135,6 +137,7 @@ else:
 presets = st.session_state.get("loaded_slots") or default_presets
 st.sidebar.info(f"**AI Mode:** {stage}")
 
+# ==================== TABS ====================
 tab1, tab2, tab3, tab4 = st.tabs([
     "🧠 5-Slot AI & Health Score",
     "📈 Wealth Growth Simulator",
@@ -142,7 +145,7 @@ tab1, tab2, tab3, tab4 = st.tabs([
     "📡 Live Market & Rebalancer"
 ])
 
-# ==================== TAB 1: 5-SLOT AI & HEALTH SCORE ====================
+# -------------------- TAB 1: 5-SLOT AI & HEALTH SCORE --------------------
 with tab1:
     cats = ["Business & Investing", "Savings & Safety", "Essential Needs", "Impulse / Fun Wants"]
     slot_data = []
@@ -193,8 +196,5 @@ with tab1:
         fig_bar.update_layout(title=f"Your Plan vs. AI Target ({stage})", barmode="group")
         st.plotly_chart(fig_bar, use_container_width=True)
 
-# ==================== TAB 2: WEALTH GROWTH SIMULATOR ====================
+# -------------------- TAB 2: WEALTH GROWTH SIMULATOR --------------------
 with tab2:
-    st.subheader("📈 Compound Growth Simulator (See Your Future Wealth)")
-    st.caption("Starting early at 15 gives you a massive time advantage with compound growth.")
-
