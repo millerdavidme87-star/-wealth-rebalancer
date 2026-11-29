@@ -8,13 +8,10 @@ from supabase import create_client
 
 st.set_page_config(page_title="ApexWealth & SmartMoney", page_icon="🌍", layout="wide")
 
-# Connect to Supabase Cloud Database
 @st.cache_resource
 def init_db():
     try:
-        url = st.secrets["SUPABASE_URL"]
-        key = st.secrets["SUPABASE_KEY"]
-        return create_client(url, key)
+        return create_client(st.secrets["SUPABASE_URL"], st.secrets["SUPABASE_KEY"])
     except Exception:
         return None
 
@@ -26,7 +23,8 @@ def get_live_rates():
     for code in rates:
         try:
             d = yf.Ticker(f"{code}=X").history(period="1d")
-            if not d.empty: rates[code] = float(d["Close"].iloc[-1])
+            if not d.empty:
+                rates[code] = float(d["Close"].iloc[-1])
         except Exception:
             pass
     return rates
@@ -59,11 +57,10 @@ st.sidebar.markdown("""
 
 user_id = st.sidebar.text_input("🔑 Account Email / Username", value="david@apexwealth.app").strip().lower()
 
-# Cloud Load Button
 if supabase and st.sidebar.button("☁️ Load Saved Cloud Plan", use_container_width=True):
     res = supabase.table("user_plans").select("plan_data").eq("user_id", user_id).execute()
     if res.data:
-        saved = res.data["plan_data"]
+        saved = res.data[0]["plan_data"]
         st.session_state.custom_cash = float(saved.get("total_cash", 25000.0))
         st.session_state.loaded_slots = saved.get("slots", None)
         st.sidebar.success("✅ Loaded from cloud!")
@@ -82,12 +79,20 @@ if symbol != "$":
 if "custom_cash" not in st.session_state:
     st.session_state.custom_cash = 25000.0 if symbol == "₦" else 100.0
 
-q_vals = if symbol == "₦" else
+q_vals = [5000, 25000, 500000, 10000000] if symbol == "₦" else [100, 1000, 50000, 1000000]
 qb1, qb2 = st.sidebar.columns(2)
-if qb1.button(f"{symbol}{q_vals:,}", use_container_width=True): st.session_state.custom_cash = float(q_vals); st.session_state.loaded_slots = None
-if qb2.button(f"{symbol}{q_vals:,}", use_container_width=True): st.session_state.custom_cash = float(q_vals); st.session_state.loaded_slots = None
-if qb1.button(f"{symbol}{q_vals:,}", use_container_width=True): st.session_state.custom_cash = float(q_vals); st.session_state.loaded_slots = None
-if qb2.button(f"{symbol}{q_vals:,}", use_container_width=True): st.session_state.custom_cash = float(q_vals); st.session_state.loaded_slots = None
+if qb1.button(f"{symbol}{q_vals[0]:,}", use_container_width=True):
+    st.session_state.custom_cash = float(q_vals[0])
+    st.session_state.loaded_slots = None
+if qb2.button(f"{symbol}{q_vals[1]:,}", use_container_width=True):
+    st.session_state.custom_cash = float(q_vals[1])
+    st.session_state.loaded_slots = None
+if qb1.button(f"{symbol}{q_vals[2]:,}", use_container_width=True):
+    st.session_state.custom_cash = float(q_vals[2])
+    st.session_state.loaded_slots = None
+if qb2.button(f"{symbol}{q_vals[3]:,}", use_container_width=True):
+    st.session_state.custom_cash = float(q_vals[3])
+    st.session_state.loaded_slots = None
 
 total_cash = st.sidebar.number_input(
     f"Exact Amount ({symbol})", min_value=1.0, value=float(st.session_state.custom_cash),
@@ -116,15 +121,14 @@ tab1, tab2, tab3, tab4 = st.tabs(["🧠 5-Slot AI & Health Score", "📈 Wealth 
 
 with tab1:
     cats = ["Business & Investing", "Savings & Safety", "Essential Needs", "Impulse / Fun Wants"]
-    slot_data =
+    slot_data = []
     for i in range(5):
-        c1, c2, c3 = st.columns()
-        name = c1.text_input(f"Item {i+1}", value=presets[i], key=f"n_{i}_{total_cash}_{symbol}")
-        cat = c2.selectbox(f"Category {i+1}", cats, index=cats.index(presets[i]), key=f"c_{i}_{total_cash}_{symbol}")
-        amt = c3.number_input(f"Amount {i+1} ({symbol})", 0.0, value=round(float(presets[i]), 2), step=10.0, key=f"a_{i}_{total_cash}_{symbol}")
+        c1, c2, c3 = st.columns([2, 1.5, 1.5])
+        name = c1.text_input(f"Item {i+1}", value=presets[i][0], key=f"n_{i}_{total_cash}_{symbol}")
+        cat = c2.selectbox(f"Category {i+1}", cats, index=cats.index(presets[i][1]), key=f"c_{i}_{total_cash}_{symbol}")
+        amt = c3.number_input(f"Amount {i+1} ({symbol})", 0.0, value=round(float(presets[i][2]), 2), step=10.0, key=f"a_{i}_{total_cash}_{symbol}")
         slot_data.append({"Item": name, "Category": cat, "Your Amount": amt})
 
-    # Cloud Save Button
     if supabase:
         if st.button("💾 Save My 5-Slot Plan to Cloud", type="primary"):
             payload = {"total_cash": total_cash, "slots": [(s["Item"], s["Category"], s["Your Amount"]) for s in slot_data]}
@@ -161,7 +165,7 @@ with tab1:
         fig.update_layout(barmode="group", title="🤖 Your Plan vs. AI Recommendation")
         st.plotly_chart(fig, use_container_width=True)
 
-    verdicts =
+    verdicts = []
     thresh = max(1.0, total_cash * 0.01)
     for _, r in df.iterrows():
         if r["Category"] == "Impulse / Fun Wants" and r["Diff"] < -thresh:
@@ -173,4 +177,3 @@ with tab1:
         else:
             verdicts.append(f"🟢 SAFE ({symbol}{abs(r['Diff']):,.2f} buffer)")
 
-    out_df = pd.DataFrame({"Slot": df["Item"], "Category": df["Category"], "Your Plan": df["Your Amount"].apply(lambda x: f"{symbol}{x:,.2f}"), "AI Recommended": df["AI Recommended"].apply(lambda x: f"{symbol}{x:,.2f}"), "AI Verdict": verdicts})
